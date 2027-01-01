@@ -61,7 +61,7 @@ h1,h2,h3,strong{color:#302d32}
  <div class="side-foot">A considered business, built with intention.<br>Private workspace · Data stored in this browser</div>
 </aside>
 <main class="main">
- <div class="topline"><div class="eyebrow">Liminal Light Wellness · Business workspace</div><div class="date" id="todayDate"></div></div>
+ <div class="topline"><div class="eyebrow">Liminal Light Wellness · Business workspace</div><div class="actions"><button class="btn" type="button" onclick="exportBusinessBackup()">Export backup</button><div class="date" id="todayDate"></div></div></div>
  <div id="content"></div>
 </main>
 </div>
@@ -132,6 +132,32 @@ const starter={
 let data=load(),page='overview',saveHandler=null;
 function load(){try{let x=JSON.parse(localStorage.getItem('llBusinessDashboard'));if(!x)return structuredClone(starter);let merged={...starter,...x};for(const key of ['pillars','projects','tasks','opportunities','notes','advisers','governanceChecks']){if(Array.isArray(starter[key])){const saved=Array.isArray(x[key])?x[key]:[];const ids=new Set(saved.map(v=>v.id));merged[key]=[...saved,...starter[key].filter(v=>!ids.has(v.id))];}}return merged}catch(e){return structuredClone(starter)}}
 function persist(){localStorage.setItem('llBusinessDashboard',JSON.stringify(data));}
+function exportBusinessBackup(){
+ try{
+  const storageKey='llBusinessDashboard';
+  const stored=localStorage.getItem(storageKey);
+  const payload={
+   application:'Liminal Light Wellness Business Dashboard',
+   formatVersion:1,
+   exportedAt:new Date().toISOString(),
+   storageKey,
+   data:stored===null?data:JSON.parse(stored)
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='liminal-light-business-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  toast('Business backup downloaded.');
+ }catch(error){
+  console.error('Backup export failed:',error);
+  toast('Backup could not be created. Please try again.');
+ }
+}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function stage(s){return s==='now'?'<span class="pill now">Now</span>':s==='next'?'<span class="pill gold">Next</span>':'<span class="pill">Later</span>'}
 function status(s){return s==='active'?'<span class="pill now">In progress</span>':s==='done'?'<span class="pill green">Completed</span>':s==='parked'?'<span class="pill">Parked</span>':'<span class="pill gold">Planned</span>'}
